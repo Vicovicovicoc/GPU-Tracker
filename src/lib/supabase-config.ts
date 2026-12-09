@@ -19,6 +19,7 @@ export function hasSupabaseConfig(values: {
 export function isSupabaseConfigured(): boolean {
   const serverEnv = typeof process !== "undefined" ? process.env : undefined;
   return hasSupabaseConfig({
+    // Dot notation is required: Vite/OXC `define` only replaces static member access.
     url: import.meta.env.VITE_SUPABASE_URL || serverEnv?.["SUPABASE_URL"],
     key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || serverEnv?.["SUPABASE_PUBLISHABLE_KEY"],
   });
