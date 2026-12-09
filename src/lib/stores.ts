@@ -18,11 +18,11 @@ const enc = encodeURIComponent;
 
 export const STORES: StoreDef[] = [
   { id: "amazon", name: "Amazon France", origin: "https://www.amazon.fr", searchUrl: (q) => `https://www.amazon.fr/s?k=${enc("carte graphique " + q)}` },
-  { id: "topachat", name: "TopAchat", origin: "https://www.topachat.com", searchUrl: (q) => `https://www.topachat.com/pages/recherche.php?cat=micro&etou=0&mc=${enc(q)}` },
+  { id: "topachat", name: "TopAchat", origin: "https://www.topachat.com", searchUrl: (q) => `https://www.topachat.com/search/${enc(q)}` },
   { id: "ldlc", name: "LDLC", origin: "https://www.ldlc.com", searchUrl: (q) => `https://www.ldlc.com/recherche/${enc(q)}/` },
   { id: "cdiscount", name: "Cdiscount", origin: "https://www.cdiscount.com", searchUrl: (q) => `https://www.cdiscount.com/search/10/${enc("carte graphique " + q)}.html` },
   { id: "materielnet", name: "Materiel.net", origin: "https://www.materiel.net", searchUrl: (q) => `https://www.materiel.net/recherche/${enc(q)}/` },
-  { id: "rueducommerce", name: "Rue du Commerce", origin: "https://www.rueducommerce.fr", searchUrl: (q) => `https://www.rueducommerce.fr/r/${enc(q)}.html` },
+  { id: "rueducommerce", name: "Rue du Commerce", origin: "https://www.rueducommerce.fr", searchUrl: (q) => `https://www.rueducommerce.fr/recherche/${enc(q.trim().toLowerCase().replace(/\s+/g, "-"))}/` },
   { id: "backmarket", name: "Back Market", origin: "https://www.backmarket.fr", searchUrl: (q) => `https://www.backmarket.fr/fr-fr/search?q=${enc(q)}` },
 ];
 

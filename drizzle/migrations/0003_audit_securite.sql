@@ -106,3 +106,5 @@
 -- $$;
 -- REVOKE ALL ON FUNCTION public.consume_rate_limit(uuid, text, int, int) FROM PUBLIC, anon, authenticated;
 -- GRANT EXECUTE ON FUNCTION public.consume_rate_limit(uuid, text, int, int) TO service_role;
+
+SELECT 1;

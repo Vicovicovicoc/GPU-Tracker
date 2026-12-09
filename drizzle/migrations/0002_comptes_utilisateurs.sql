@@ -61,3 +61,5 @@
 -- --    Le relevé des prix passe par la clé de service et n'est pas concerné.
 -- DROP POLICY IF EXISTS "add gpus" ON public.gpus;
 -- CREATE POLICY "admins add gpus" ON public.gpus FOR INSERT TO authenticated WITH CHECK (public.has_role(auth.uid(), 'admin'));
+
+SELECT 1;

@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
   public: {
     Tables: {
       alert_log: {
@@ -23,7 +18,6 @@ export type Database = {
           sent_at: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           id?: number
           kind: string
@@ -66,7 +60,6 @@ export type Database = {
           series: string | null
           vram_options: number[] | null
         }
-        ComputedFields: never
         Insert: {
           architecture?: string | null
           brand: string
@@ -112,7 +105,6 @@ export type Database = {
           title: string
           url: string
         }
-        ComputedFields: never
         Insert: {
           first_seen_at?: string
           gpu_id: string
@@ -156,7 +148,6 @@ export type Database = {
           price: number
           recorded_at: string
         }
-        ComputedFields: never
         Insert: {
           gpu_id: string
           id?: number
@@ -197,7 +188,6 @@ export type Database = {
           user_id: string
           window_started_at: string
         }
-        ComputedFields: never
         Insert: {
           action: string
           count?: number
@@ -221,7 +211,6 @@ export type Database = {
           status: string
           url_count: number
         }
-        ComputedFields: never
         Insert: {
           error?: string | null
           id: string
@@ -247,7 +236,6 @@ export type Database = {
           store: string
           url: string
         }
-        ComputedFields: never
         Insert: {
           gpu_id: string
           started_at?: string
@@ -277,7 +265,6 @@ export type Database = {
           last_success_at: string | null
           store: string
         }
-        ComputedFields: never
         Insert: {
           last_attempt_at?: string | null
           last_error?: string | null
@@ -297,7 +284,6 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
@@ -320,7 +306,6 @@ export type Database = {
           updated_at: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           brands?: string[]
           budget_max?: number | null
@@ -353,7 +338,6 @@ export type Database = {
           max_price: number | null
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           gpu_id: string
@@ -533,3 +517,4 @@ export const Constants = {
     },
   },
 } as const
+

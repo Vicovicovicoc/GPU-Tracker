@@ -3,7 +3,8 @@ import { STORES, storeName } from "@/lib/stores";
 import { isDesktopGpuOffer } from "@/lib/offer-classifier";
 import { hasValidMerchantUrl, isPlausiblePromo } from "@/lib/gpu-offers";
 import { sendEmail, emailLayout, offerRow } from "./brevo.server";
-import { parseListing, shouldReconcileMissingOffers } from "@/lib/parse-listing";
+import { parseListingDetailed, shouldReconcileMissingOffers } from "@/lib/parse-listing";
+import { canReconcilePage, emptyStoreRun, encodeStoreRun, type StoreRun } from "@/lib/store-health";
 import { shouldRecordPriceHistory } from "@/lib/price-history";
 
 const FC = "https://api.firecrawl.dev/v2";
@@ -114,29 +115,61 @@ async function ingestDocs(docs: FcDoc[]) {
   assertDbSuccess(gpusError, "lecture des cartes graphiques pour ingestion");
   const gpuById = new Map((gpus ?? []).map((g) => [g.id, g]));
   const now = new Date().toISOString();
-  const storeOk = new Map<string, string | null>();
+  const { data: previousOffers, error: previousError } = await db.from("offers").select("store,title,url,gpu_id").eq("in_stock", true);
+  assertDbSuccess(previousError, "lecture des offres pour diagnostic");
+  const storeRuns = new Map<string, StoreRun>();
+  const validLinks = new Map<string, Set<string>>();
+  const previousCounts = new Map<string, number>();
+  for (const offer of previousOffers ?? []) {
+    const model = gpuById.get(offer.gpu_id);
+    if (model && isDesktopGpuOffer(offer.title, model) && hasValidMerchantUrl(offer)) {
+      previousCounts.set(offer.store, (previousCounts.get(offer.store) ?? 0) + 1);
+    }
+  }
 
   for (const doc of docs) {
     const src = doc.metadata?.sourceURL ?? doc.metadata?.url ?? "";
     const job = jobByUrl.get(src);
     if (!job) continue;
     const gpu = gpuById.get(job.gpu_id);
-    const store = STORES.find((s) => s.id === job.store)!;
+    const store = STORES.find((s) => s.id === job.store);
+    if (!store) continue;
+    const run = storeRuns.get(store.id) ?? emptyStoreRun(previousCounts.get(store.id) ?? 0);
+    storeRuns.set(store.id, run);
+    run.pages++;
     const code = doc.metadata?.statusCode ?? 200;
     if (code >= 400 || doc.metadata?.error) {
-      if (!storeOk.has(store.id)) storeOk.set(store.id, `HTTP ${code}${doc.metadata?.error ? " " + doc.metadata.error : ""}`);
+      run.httpErrors++;
+      if ([403, 429, 503].includes(code)) run.unavailable++;
       continue;
     }
-    storeOk.set(store.id, null);
+    run.httpSuccess++;
     if (!gpu) continue;
 
-    const parsedProducts = parseListing(doc.markdown ?? "", store.origin);
+    const markdown = doc.markdown ?? "";
+    if (/captcha|access denied|verify you are human|vérifiez que vous êtes humain/i.test(markdown)) {
+      run.unavailable++;
+      continue;
+    }
+    let listing: ReturnType<typeof parseListingDetailed>;
+    try { listing = parseListingDetailed(markdown, store.origin); }
+    catch { run.parseErrors++; continue; }
+    const parsedProducts = listing.products;
+    run.productsDetected += listing.diagnostics.productsDetected;
+    run.missingTitle += listing.diagnostics.missingTitle;
+    run.wrongDomain += listing.diagnostics.wrongDomain;
+    run.missingPrice += listing.diagnostics.missingPrice;
     const matchingProducts = parsedProducts.filter((p) =>
       p.title && p.url && typeof p.price === "number" &&
       p.price >= 60 && p.price <= 6000 &&
       // Carte graphique de bureau du bon modèle uniquement : ni portable, ni PC complet, ni accessoire, ni modèle voisin.
       isDesktopGpuOffer(p.title, gpu),
     );
+    run.offTopic += parsedProducts.length - matchingProducts.length;
+    const links = validLinks.get(store.id) ?? new Set<string>();
+    matchingProducts.forEach((product) => links.add(product.url));
+    validLinks.set(store.id, links);
+    run.validOffers = links.size;
     const seen: string[] = [];
     for (const p of matchingProducts) {
       let parsedLink: URL;
@@ -168,7 +201,7 @@ async function ingestDocs(docs: FcDoc[]) {
 
     // Fail closed: an empty or unrecognized search result is not proof of a stock outage.
     // Reconcile missing offers only after at least one valid matching GPU listing was parsed.
-    if (shouldReconcileMissingOffers(seen)) {
+    if (shouldReconcileMissingOffers(seen, canReconcilePage(listing.diagnostics, matchingProducts.length, parsedProducts.length))) {
       let q = db.from("offers").update({ in_stock: false, last_checked_at: now }).eq("gpu_id", gpu.id).eq("store", store.id);
       q = q.not("url", "in", `(${seen.map((u) => `"${u.replace(/"/g, "")}"`).join(",")})`);
       const { error: reconcileError } = await q;
@@ -176,10 +209,11 @@ async function ingestDocs(docs: FcDoc[]) {
     }
   }
 
-  for (const [store, err] of storeOk) {
-    const { error: storeStatusError } = await db.from("store_status").upsert(err
-      ? { store, last_error: err, last_attempt_at: now }
-      : { store, last_error: null, last_attempt_at: now, last_success_at: now });
+  for (const [store, run] of storeRuns) {
+    const { error: storeStatusError } = await db.from("store_status").upsert({
+      store, last_error: encodeStoreRun(run), last_attempt_at: now,
+      ...(run.validOffers > 0 ? { last_success_at: now } : {}),
+    });
     assertDbSuccess(storeStatusError, "mise à jour du statut de la boutique");
   }
 }

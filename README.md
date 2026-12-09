@@ -50,6 +50,8 @@ La planification des appels HTTP Lovable Cloud est configurée hors du dépôt G
 
 ## Déploiement de la base Lovable Cloud
 
+> **Mise à jour :** les migrations 0002 et 0003 ont déjà été exécutées à la main sur la base de l'application. Leurs fichiers sont désormais neutralisés (SQL d'origine conservé en commentaire) pour que Lovable puisse les enregistrer comme appliquées sans les rejouer ; la 0004, rejouable sans effet, reste active. Les nouveaux changements de structure passent désormais par l'outil de migration de Lovable, plus par l'éditeur SQL. La procédure ci-dessous est conservée pour mémoire.
+
 Les migrations SQL de ce dépôt ne sont pas exécutées automatiquement par la synchronisation GitHub/Lovable. Pour déployer les fonctions de comptes et de sécurité sur une base existante, utilise l'éditeur SQL de Lovable Cloud et applique les fichiers **dans cet ordre précis** :
 
 1. Ouvre `drizzle/migrations/0002_comptes_utilisateurs.sql`, copie son contenu complet dans l'éditeur SQL et exécute-le **une seule fois**.
